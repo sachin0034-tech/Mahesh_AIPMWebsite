@@ -8,7 +8,7 @@ import { Avatar, ArrowRight, Reveal, Nav, McBackground, getInitials } from "@/co
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type SectionKey = "top10" | "awards" | "cohort8" | "cohort9" | "cohort10";
+type SectionKey = "top10" | "awards" | "cohort8" | "cohort9" | "cohort10" | "cohort11";
 
 interface ProjectWithSections extends CohortProject {
   sections: ProjectSectionAssignment[];
@@ -20,12 +20,12 @@ interface ProjectWithSections extends CohortProject {
 // assignment, instead of assuming a fixed cohort.
 function getCohortLabel(project: ProjectWithSections): string {
   const cohortSection = project.sections.find(
-    (s) => s.section === "cohort8" || s.section === "cohort9" || s.section === "cohort10"
+    (s) => s.section === "cohort8" || s.section === "cohort9" || s.section === "cohort10" || s.section === "cohort11"
   );
   if (!cohortSection) return "Cohort 8";
   return (
     cohortSection.cohort_label ??
-    (cohortSection.section === "cohort10" ? "Cohort 10" : cohortSection.section === "cohort9" ? "Cohort 9" : "Cohort 8")
+    (cohortSection.section === "cohort11" ? "Cohort 11" : cohortSection.section === "cohort10" ? "Cohort 10" : cohortSection.section === "cohort9" ? "Cohort 9" : "Cohort 8")
   );
 }
 
@@ -341,14 +341,15 @@ function StandoutSection({ projects, loading }: { projects: ProjectWithSections[
 
 // ─── Explore Projects (tabbed cohorts) ────────────────────────────────────────
 
-const ALL_TABS = ["cohort8", "cohort9", "cohort10"] as const;
+const ALL_TABS = ["cohort8", "cohort9", "cohort10", "cohort11"] as const;
 type CohortTab = typeof ALL_TABS[number];
-const TAB_LABEL: Record<CohortTab, string> = { cohort8: "Cohort 8", cohort9: "Cohort 9", cohort10: "Cohort 10" };
+const TAB_LABEL: Record<CohortTab, string> = { cohort8: "Cohort 8", cohort9: "Cohort 9", cohort10: "Cohort 10", cohort11: "Cohort 11" };
 
 function CohortTabsSection({ projects, loading }: { projects: ProjectWithSections[]; loading: boolean }) {
   const hasCohort10 = projects.some((p) => p.sections.some((s) => s.section === "cohort10"));
-  const visibleTabs = ALL_TABS.filter((t) => t !== "cohort10" || hasCohort10);
-  const defaultTab: CohortTab = hasCohort10 ? "cohort10" : "cohort9";
+  const hasCohort11 = projects.some((p) => p.sections.some((s) => s.section === "cohort11"));
+  const visibleTabs = ALL_TABS.filter((t) => (t !== "cohort10" || hasCohort10) && (t !== "cohort11" || hasCohort11));
+  const defaultTab: CohortTab = hasCohort11 ? "cohort11" : hasCohort10 ? "cohort10" : "cohort9";
 
   const [tab, setTab] = useState<CohortTab>(defaultTab);
   // If cohort10 projects get removed while viewing that tab, fall back

@@ -11,12 +11,13 @@ interface ProjectWithSections extends CohortProject {
   sections: ProjectSectionAssignment[];
 }
 
-type CohortKey = "cohort8" | "cohort9" | "cohort10";
-const COHORT_KEYS: CohortKey[] = ["cohort8", "cohort9", "cohort10"];
+type CohortKey = "cohort8" | "cohort9" | "cohort10" | "cohort11";
+const COHORT_KEYS: CohortKey[] = ["cohort8", "cohort9", "cohort10", "cohort11"];
 const COHORT_LABEL: Record<CohortKey, string> = {
   cohort8: "Cohort 8",
   cohort9: "Cohort 9",
   cohort10: "Cohort 10",
+  cohort11: "Cohort 11",
 };
 
 function cohortOf(p: ProjectWithSections): { key: CohortKey | "none"; label: string } {
@@ -72,6 +73,12 @@ const SECTION_CONFIG = {
     title: "Cohort 10 Builds",
     sub: "The freshest wave of AI tools from our latest cohort",
     crumb: "Cohort 10",
+  },
+  cohort11: {
+    label: "Cohort 11",
+    title: "Cohort 11 Builds",
+    sub: "The newest AI tools from our latest cohort",
+    crumb: "Cohort 11",
   },
   cohorts: {
     label: "AI Marketplace",

@@ -31,6 +31,7 @@ type Form = {
   whats_included: string[];
   visibility_flags: VisibilityFlags;
   stack: string[]; // "Built with" tools the builder picked; empty = automatic set
+  cohort: string; // cohort number (1-99), digits only
 };
 
 const BLANK: Form = {
@@ -39,6 +40,7 @@ const BLANK: Form = {
   about_user_description: "", banner_url: null, user_image_url: null, whats_included: [],
   visibility_flags: DEFAULT_VISIBILITY_FLAGS,
   stack: [],
+  cohort: "",
 };
 
 // ─── Small pieces ─────────────────────────────────────────────────────────────
@@ -103,7 +105,8 @@ const STACK_TOOLS: [string, string][] = [
 const MAX_STACK = 6;
 // The chosen tools ride inside the existing jsonb visibility_flags column, so no schema change is needed.
 const STACK_KEY = "myai_built_with"; // namespaced so it can never collide with a visibility flag
-const withStack = (f: Form) => ({ ...f.visibility_flags, [STACK_KEY]: f.stack }) as VisibilityFlags;
+const COHORT_KEY = "myai_cohort"; // cohort number rides in the same jsonb column, no schema change
+const withStack = (f: Form) => ({ ...f.visibility_flags, [STACK_KEY]: f.stack, [COHORT_KEY]: f.cohort }) as VisibilityFlags;
 
 const isUrlOk = (v: string) => { if (!v.trim()) return true; try { return /^https?:$/.test(new URL(v.trim()).protocol); } catch { return false; } };
 
@@ -124,7 +127,8 @@ export const ProjectEditor = (): JSX.Element => {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(!isNew);
   const [denied, setDenied] = useState(false);
-  const [busy, setBusy] = useState<"" | "save" | "publish" | "unpublish">("");
+  const [busy, setBusy] = useState<"" | "save" | "publish" | "unpublish" | "submit">("");
+  const [submitted, setSubmitted] = useState(false);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -169,6 +173,7 @@ export const ProjectEditor = (): JSX.Element => {
           banner_url: data.banner_url ?? null, user_image_url: data.user_image_url ?? null,
           whats_included: Array.isArray(data.whats_included) ? data.whats_included : [], visibility_flags: data.visibility_flags ?? DEFAULT_VISIBILITY_FLAGS,
           stack: Array.isArray((data.visibility_flags as any)?.[STACK_KEY]) ? (data.visibility_flags as any)[STACK_KEY] : [],
+          cohort: String((data.visibility_flags as any)?.[COHORT_KEY] ?? "").replace(/\D/g, "").slice(0, 2),
         };
         setForm(f); setSaved(f); setStatus(data.status === "published" ? "published" : "draft");
       } catch {
@@ -248,7 +253,9 @@ export const ProjectEditor = (): JSX.Element => {
     for (const k of ["video_link", "hosted_link", "doc_link", "workflow_link", "builder_linkedin"] as const) {
       if (!isUrlOk(form[k])) e[k] = "Must start with http:// or https://";
     }
+    if (form.cohort && !(/^\d{1,2}$/.test(form.cohort) && Number(form.cohort) >= 1)) e.cohort = "Enter a cohort number from 1 to 99";
     if (forPublish) {
+      if (!/^\d{1,2}$/.test(form.cohort) || Number(form.cohort) < 1) e.cohort = "Enter your cohort number (1 to 99)";
       if (!form.description.trim()) e.description = "Add a description before publishing";
       if (!form.video_link.trim() && !form.hosted_link.trim()) e.video_link = "Add a demo video or a live demo link";
     }
@@ -287,6 +294,20 @@ export const ProjectEditor = (): JSX.Element => {
     setForm(next); setSaved(next); setBannerFile(null); setPhotoFile(null);
     if (isNew) navigate(`/project-editor/${pid}`, { replace: true });
     return pid;
+  };
+
+  // Builder "Publish": saves the project (stays a draft in the DB) so the admin team can review and publish it.
+  const submitForReview = async () => {
+    setBusy("submit");
+    try {
+      const pid = await save(true);
+      if (!pid) return;
+      setSubmitted(true);
+    } catch (e: any) {
+      flash(e.message || "Something went wrong", false);
+    } finally {
+      setBusy("");
+    }
   };
 
   const run = async (kind: "save" | "publish" | "unpublish") => {
@@ -361,11 +382,18 @@ export const ProjectEditor = (): JSX.Element => {
             <button className="btn btn-ghost btn-pill e-showprev" onClick={() => setPane(pane === "form" ? "preview" : "form")}>
               {pane === "form" ? "Preview" : "Edit"}
             </button>
-            <button className="btn btn-ghost btn-pill" disabled={!!busy || !dirty} onClick={() => run("save")}>
-              {busy === "save" ? "Saving…" : "Save draft"}
-            </button>
+            {STUDENTS_CAN_PUBLISH && (
+              <button className="btn btn-ghost btn-pill" disabled={!!busy || !dirty} onClick={() => run("save")}>
+                {busy === "save" ? "Saving…" : "Save draft"}
+              </button>
+            )}
             {STUDENTS_CAN_PUBLISH && status === "published" && (
               <button className="btn btn-ghost btn-pill" disabled={!!busy} onClick={() => run("unpublish")}>Unpublish</button>
+            )}
+            {!STUDENTS_CAN_PUBLISH && (
+              <button className="btn btn-dark" disabled={!!busy} onClick={submitForReview}>
+                {busy === "submit" ? "Submitting…" : "Publish"}
+              </button>
             )}
             {STUDENTS_CAN_PUBLISH && (
               <button className="btn btn-dark" disabled={!!busy || (status === "published" && !dirty)} onClick={() => run("publish")}>
@@ -381,7 +409,18 @@ export const ProjectEditor = (): JSX.Element => {
           {/* ── form ── */}
           <div className={`e-form-col ${pane === "preview" ? "e-pane-hidden" : ""}`}>
           <section className="e-form">
-            <div className="e-sec">Basics</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <div className="e-sec">Basics</div>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <input className="b-input" value="Cohort" readOnly tabIndex={-1} aria-hidden="true" style={{ width: 84, textAlign: "center", background: "#f4f4f4", cursor: "default" }} />
+                  <input className={`b-input ${bad("cohort")}`} value={form.cohort} inputMode="numeric" maxLength={2} aria-label="Cohort number" placeholder="No."
+                    style={{ width: 64, textAlign: "center" }}
+                    onChange={(e) => set("cohort", e.target.value.replace(/\D/g, "").slice(0, 2))} />
+                </div>
+                {err("cohort")}
+              </div>
+            </div>
             <label className="b-field">
               <span className="b-label">Project title</span>
               <input className={`b-input ${bad("title")}`} value={form.title} maxLength={150} onChange={(e) => set("title", e.target.value)} placeholder="AI Sprint Planning Tool" />
@@ -535,6 +574,18 @@ export const ProjectEditor = (): JSX.Element => {
           </aside>
         </div>
       </main>
+
+      {submitted && (
+        <div className="b-confirm-back">
+          <div className="b-confirm" role="dialog" aria-modal="true" aria-labelledby="b-submitted-title">
+            <h3 id="b-submitted-title">Your project is submitted 🎉</h3>
+            <p>Thank you for sharing your work! Our team will review it and publish it on the site soon. We'll take it from here.</p>
+            <div className="b-confirm-actions">
+              <button type="button" autoFocus className="btn btn-pill btn-dark" onClick={() => { setSubmitted(false); navigate("/my-projects"); }}>Got it</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && <div className={`e-toast ${toast.ok ? "ok" : "bad"}`} role="status">{toast.msg}</div>}
     </div>
