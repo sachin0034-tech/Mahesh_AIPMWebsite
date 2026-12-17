@@ -248,17 +248,25 @@ export const ProjectEditor = (): JSX.Element => {
   // ── actions ──
   const validate = (forPublish: boolean) => {
     const e: Record<string, string> = {};
+    // Every field is mandatory, whether the builder is saving or submitting.
+    if (!/^\d{1,2}$/.test(form.cohort) || Number(form.cohort) < 1) e.cohort = "Enter your cohort number (1 to 99)";
     if (!form.title.trim()) e.title = "Add a project title";
     if (!form.builder_name.trim()) e.builder_name = "Add your name";
-    for (const k of ["video_link", "hosted_link", "doc_link", "workflow_link", "builder_linkedin"] as const) {
-      if (!isUrlOk(form[k])) e[k] = "Must start with http:// or https://";
+    if (!form.project_category.trim()) e.project_category = "Choose a category";
+    if (!form.description.trim()) e.description = "Add a description";
+    const urlFields: [keyof Form, string][] = [
+      ["video_link", "Add a demo video link"], ["hosted_link", "Add a live demo link"],
+      ["doc_link", "Add a documentation link"], ["workflow_link", "Add a workflow or diagram link"],
+      ["builder_linkedin", "Add your LinkedIn URL"],
+    ];
+    for (const [k, msg] of urlFields) {
+      const v = (form[k] as string).trim();
+      if (!v) e[k] = msg;
+      else if (!isUrlOk(v)) e[k] = "Must start with http:// or https://";
     }
-    if (form.cohort && !(/^\d{1,2}$/.test(form.cohort) && Number(form.cohort) >= 1)) e.cohort = "Enter a cohort number from 1 to 99";
-    if (forPublish) {
-      if (!/^\d{1,2}$/.test(form.cohort) || Number(form.cohort) < 1) e.cohort = "Enter your cohort number (1 to 99)";
-      if (!form.description.trim()) e.description = "Add a description before publishing";
-      if (!form.video_link.trim() && !form.hosted_link.trim()) e.video_link = "Add a demo video or a live demo link";
-    }
+    if (!bannerFile && !form.banner_url) e.banner = "Upload a project banner";
+    if (!photoFile && !form.user_image_url) e.user_image = "Upload your photo";
+    if (!form.about_user_description.trim()) e.about_user_description = "Add a short bio";
     setErrors(e);
     if (Object.keys(e).length) { flash("Fix the highlighted fields", false); setPane("form"); }
     return Object.keys(e).length === 0;
@@ -422,36 +430,36 @@ export const ProjectEditor = (): JSX.Element => {
               </div>
             </div>
             <label className="b-field">
-              <span className="b-label">Project title</span>
+              <span className="b-label">Project title *</span>
               <input className={`b-input ${bad("title")}`} value={form.title} maxLength={150} onChange={(e) => set("title", e.target.value)} placeholder="AI Sprint Planning Tool" />
               {err("title")}
             </label>
             <label className="b-field">
-              <span className="b-label">Your name</span>
+              <span className="b-label">Your name *</span>
               <input className={`b-input ${bad("builder_name")}`} value={form.builder_name} maxLength={100} onChange={(e) => set("builder_name", e.target.value)} />
               {err("builder_name")}
             </label>
             <label className="b-field">
-              <span className="b-label">Category</span>
+              <span className="b-label">Category *</span>
               <select className="b-select" value={form.project_category} onChange={(e) => set("project_category", e.target.value)}>
                 {PROJECT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </label>
-            <Field label="Description" flag="description" flags={flags} onFlags={setFlags}>
+            <Field label="Description *" flag="description" flags={flags} onFlags={setFlags}>
               <textarea className={`b-textarea ${bad("description")}`} rows={4} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="What does your project do, and who is it for?" />
               {err("description")}
             </Field>
 
             <div className="e-sec">Links</div>
-            <Field label="Demo video" hint="YouTube, Loom…" flag="video_link" flags={flags} onFlags={setFlags}>
+            <Field label="Demo video *" hint="YouTube, Loom…" flag="video_link" flags={flags} onFlags={setFlags}>
               <input className={`b-input ${bad("video_link")}`} type="url" inputMode="url" value={form.video_link} onChange={(e) => set("video_link", e.target.value)} placeholder="https://" />
               {err("video_link")}
             </Field>
-            <Field label="Live demo" flag="demo_link" flags={flags} onFlags={setFlags}>
+            <Field label="Live demo *" flag="demo_link" flags={flags} onFlags={setFlags}>
               <input className={`b-input ${bad("hosted_link")}`} type="url" inputMode="url" value={form.hosted_link} onChange={(e) => set("hosted_link", e.target.value)} placeholder="https://your-project.com" />
               {err("hosted_link")}
             </Field>
-            <Field label="Docs and workflow" flag="doc_link" flags={flags} onFlags={setFlags}>
+            <Field label="Docs and workflow *" flag="doc_link" flags={flags} onFlags={setFlags}>
               <input className={`b-input ${bad("doc_link")}`} type="url" inputMode="url" style={{ marginBottom: 8 }} value={form.doc_link} onChange={(e) => set("doc_link", e.target.value)} placeholder="Documentation URL" />
               {err("doc_link")}
               <input className={`b-input ${bad("workflow_link")}`} type="url" inputMode="url" value={form.workflow_link} onChange={(e) => set("workflow_link", e.target.value)} placeholder="Workflow or diagram URL" />
@@ -459,11 +467,13 @@ export const ProjectEditor = (): JSX.Element => {
             </Field>
 
             <div className="e-sec">Images</div>
-            <Field label="Project banner" flag="banner" flags={flags} onFlags={setFlags}>
+            <Field label="Project banner *" flag="banner" flags={flags} onFlags={setFlags}>
               <ImagePick src={bannerPreview ?? form.banner_url} label="a banner" onFile={setBannerFile} onClear={() => { setBannerFile(null); set("banner_url", null); }} />
+              {err("banner")}
             </Field>
-            <Field label="Your photo" flag="user_image" flags={flags} onFlags={setFlags}>
+            <Field label="Your photo *" flag="user_image" flags={flags} onFlags={setFlags}>
               <ImagePick src={photoPreview ?? form.user_image_url} label="your photo" onFile={setPhotoFile} onClear={() => { setPhotoFile(null); set("user_image_url", null); }} />
+              {err("user_image")}
             </Field>
 
             <div className="e-sec">Built with</div>
@@ -493,24 +503,9 @@ export const ProjectEditor = (): JSX.Element => {
             )}
 
             <div className="e-sec">More about it</div>
-            <Field label="What you'll learn" flag="what_you_learned" flags={flags} onFlags={setFlags}>
-              <textarea className="b-textarea" rows={3} value={form.what_you_learned} onChange={(e) => set("what_you_learned", e.target.value)} placeholder="Key takeaways, skills, lessons" />
-            </Field>
-            <Field label="What's included" flag="whats_included" flags={flags} onFlags={setFlags}>
-              {form.whats_included.map((item, i) => (
-                <div key={i} className="e-incl">
-                  <input className="b-input" value={item} placeholder={`Item ${i + 1}`}
-                    onChange={(e) => set("whats_included", form.whats_included.map((x, j) => (j === i ? e.target.value : x)))} />
-                  <button type="button" className="btn btn-ghost btn-pill" aria-label="Remove item"
-                    onClick={() => set("whats_included", form.whats_included.filter((_, j) => j !== i))}>✕</button>
-                </div>
-              ))}
-              {form.whats_included.length < 10 && (
-                <button type="button" className="e-link-btn" onClick={() => set("whats_included", [...form.whats_included, ""])}>+ Add item</button>
-              )}
-            </Field>
-            <Field label="About you" flag="about_user" flags={flags} onFlags={setFlags}>
-              <textarea className="b-textarea" rows={3} style={{ marginBottom: 8 }} value={form.about_user_description} onChange={(e) => set("about_user_description", e.target.value)} placeholder="A short bio" />
+            <Field label="About you *" flag="about_user" flags={flags} onFlags={setFlags}>
+              <textarea className={`b-textarea ${bad("about_user_description")}`} rows={3} style={{ marginBottom: 8 }} value={form.about_user_description} onChange={(e) => set("about_user_description", e.target.value)} placeholder="A short bio" />
+              {err("about_user_description")}
               <input className={`b-input ${bad("builder_linkedin")}`} type="url" inputMode="url" value={form.builder_linkedin} onChange={(e) => set("builder_linkedin", e.target.value)} placeholder="LinkedIn URL" />
               {err("builder_linkedin")}
             </Field>
