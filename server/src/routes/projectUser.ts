@@ -58,19 +58,13 @@ router.post('/signup', async (req, res) => {
     }
 
     const uname = (username ?? '').trim();
-    // Email is always <name>@myaicommunity.org; the client sends the full address, only the name part is used
+    // Email is always <username>@myaicommunity.org (derived from the username)
     const DOMAIN = '@myaicommunity.org';
-    const rawMail = (email ?? '').trim().toLowerCase();
-    const mailName = rawMail.endsWith(DOMAIN) ? rawMail.slice(0, -DOMAIN.length) : rawMail;
-    if (!/^[a-z0-9._-]{3,40}$/.test(mailName)) {
-      res.status(400).json({ success: false, field: 'email', message: 'Email name must be 3-40 characters: letters, numbers, . _ - (no @)' });
-      return;
-    }
-    const mail = mailName + DOMAIN;
     if (uname.length < 3 || uname.length > 40 || !/^[A-Za-z0-9._-]+$/.test(uname)) {
       res.status(400).json({ success: false, field: 'username', message: 'Username must be 3-40 characters: letters, numbers, . _ -' });
       return;
     }
+    const mail = uname.toLowerCase() + DOMAIN;
     if (!password || password.length < 8 || password.length > 200) {
       res.status(400).json({ success: false, field: 'password', message: 'Password must be at least 8 characters' });
       return;
@@ -84,8 +78,8 @@ router.post('/signup', async (req, res) => {
       const sameEmail = String(dup[0].email).toLowerCase() === mail;
       res.status(409).json({
         success: false,
-        field: sameEmail ? 'email' : 'username',
-        message: sameEmail ? 'This email is already taken' : 'Username already taken',
+        field: 'username',
+        message: 'Username already taken',
       });
       return;
     }

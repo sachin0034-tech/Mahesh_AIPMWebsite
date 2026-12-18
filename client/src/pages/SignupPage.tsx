@@ -10,7 +10,6 @@ export const SignupPage = (): JSX.Element => {
   const justSignedUp = React.useRef(false);
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
@@ -28,7 +27,6 @@ export const SignupPage = (): JSX.Element => {
     setFormError("");
     const next: Record<string, string> = {};
     if (!/^[A-Za-z0-9._-]{3,40}$/.test(username.trim())) next.username = "3-40 characters: letters, numbers, . _ -";
-    if (!/^[A-Za-z0-9._-]{3,40}$/.test(email.trim())) next.email = "3-40 characters: letters, numbers, . _ - (no @)";
     if (password.length < 8) next.password = "At least 8 characters";
     if (confirm !== password) next.confirm = "Passwords do not match";
     setErrors(next);
@@ -37,7 +35,7 @@ export const SignupPage = (): JSX.Element => {
     setLoading(true);
     try {
       justSignedUp.current = true;
-      await signup(username.trim(), `${email.trim().toLowerCase()}@myaicommunity.org`, password, website);
+      await signup(username.trim(), `${username.trim().toLowerCase()}@myaicommunity.org`, password, website);
       navigate("/project-editor/new");
     } catch (err: any) {
       justSignedUp.current = false;
@@ -104,11 +102,10 @@ export const SignupPage = (): JSX.Element => {
               {formError && <div className="b-alert" role="alert">{formError}</div>}
 
               <form onSubmit={submit} noValidate>
-                {field("email", "Email", email, (v) => setEmail(v.replace(/[@\s]/g, "")), { autoComplete: "off", placeholder: "your-name" })}
-                <p className="b-sub" style={{ marginTop: -8 }}>
-                  Your email will be <strong>{(email.trim().toLowerCase() || "your-name")}@myaicommunity.org</strong>. Enter the name only (no @); it must be unique.
-                </p>
                 {field("username", "Username", username, setUsername, { autoComplete: "username", placeholder: "your-username" })}
+                <p className="b-sub" style={{ marginTop: -8 }}>
+                  Your email will be <strong>{(username.trim().toLowerCase() || "your-username")}@myaicommunity.org</strong>. Your username must be unique.
+                </p>
                 {field("password", "Password", password, setPassword, { type: "password", autoComplete: "new-password", placeholder: "At least 8 characters" })}
                 {field("confirm", "Confirm password", confirm, setConfirm, { type: "password", autoComplete: "new-password" })}
                 <div className="b-hp" aria-hidden="true">

@@ -122,8 +122,6 @@ function TrendingCardLink({ project, rank, featured }: { project: ProjectWithSec
 
 function TrendingSection({ projects, loading }: { projects: ProjectWithSections[]; loading: boolean }) {
   const sorted = inSection(projects, "top10");
-  const cohorts = Array.from(new Set(sorted.map((p) => getCohortLabel(p)))).sort();
-
   return (
     <>
       <header className="masthead">
@@ -131,12 +129,9 @@ function TrendingSection({ projects, loading }: { projects: ProjectWithSections[
           <span className="eyebrow">Community Top Picks</span>
           <div className="mast-rule" aria-hidden="true" />
           <h1>Trending Projects</h1>
-          {!loading && sorted.length > 0 && (
-            <p className="mast-meta">
-              {sorted.length} project{sorted.length !== 1 ? "s" : ""}
-              {cohorts.length > 0 && ` · ${cohorts.join(" & ")}`}
-            </p>
-          )}
+          <Link to="/all-projects/cohorts" className="btn btn-dark mast-all">
+            All Projects <ArrowRight />
+          </Link>
         </Reveal>
       </header>
 
