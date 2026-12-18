@@ -466,3 +466,7 @@
 .mc .tab.is-on{background:var(--obsidian);color:#fff}
 .mc .scell.filler{pointer-events:none;min-height:0}
 .mc a.scell{color:inherit}
+
+.mc .mast-copy{position:relative}
+.mc .mast-all{position:absolute;right:0;bottom:0}
+@media (max-width:720px){.mc .mast-all{position:static;margin-top:20px;width:max-content}}

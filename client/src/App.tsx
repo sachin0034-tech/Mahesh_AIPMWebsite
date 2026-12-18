@@ -43,6 +43,7 @@ function Router() {
             <Route path="/cohort-admin/dashboard" element={<CohortAdminDashboard />} />
             {/* Project user editing */}
             <Route path="/signup" element={<SignupPage />} />
+            <Route path="/agenticai/cohort-signup" element={<SignupPage />} />
             <Route path="/project-login" element={<ProjectUserLogin />} />
             <Route path="/my-projects" element={<ProjectUserDashboard />} />
             <Route path="/project-editor/:projectId" element={<ProjectEditor />} />

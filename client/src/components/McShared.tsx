@@ -70,7 +70,7 @@ export function Nav({ active = "home" }: { active?: "home" | "testimonials" }) {
         <div className="nav-links">
           <Link to="/" className={active === "home" ? "is-active" : ""} onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>HOME</Link>
           {active === "testimonials" && <Link to="/testimonials" className="is-active">TESTIMONIALS</Link>}
-          {SHOW_ADD_PROJECT_LINK && <Link to={isLoggedIn ? "/my-projects" : "/signup"}>ADD YOUR PROJECT</Link>}
+          {SHOW_ADD_PROJECT_LINK && <Link to={isLoggedIn ? "/my-projects" : "/agenticai/cohort-signup"}>ADD YOUR PROJECT</Link>}
         </div>
         <div className="nav-cta">
           <Link to={isLoggedIn ? "/my-projects" : "/project-login"} className="btn btn-ghost btn-pill">{isLoggedIn ? "MY PROJECTS" : "PROJECT LOGIN"}</Link>
