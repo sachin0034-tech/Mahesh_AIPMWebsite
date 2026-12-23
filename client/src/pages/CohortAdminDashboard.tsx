@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCohortAdmin } from '@/contexts/CohortAdminContext';
+import CategorySelect from "@/components/CategorySelect";
 import { PROJECT_CATEGORIES } from '@/lib/supabase';
 import { compressImage } from '@/lib/imageCompression';
 import type { CohortProject, ProjectSectionAssignment, ProjectUserWithProjects } from '@/lib/supabase';
@@ -778,9 +779,7 @@ export const CohortAdminDashboard = (): JSX.Element => {
               {/* Category */}
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">Category</label>
-                <select value={form.project_category} onChange={(e) => setForm({ ...form, project_category: e.target.value })} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#E75A55]">
-                  {PROJECT_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-                </select>
+                <CategorySelect className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#E75A55]" value={form.project_category} options={PROJECT_CATEGORIES} onChange={(v) => setForm({ ...form, project_category: v })} />
               </div>
 
               {/* Sections */}

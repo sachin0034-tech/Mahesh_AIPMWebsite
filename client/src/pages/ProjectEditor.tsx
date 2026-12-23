@@ -5,6 +5,7 @@ import {
   getMyProject, updateMyProject, createMyProject, publishMyProject, unpublishMyProject, uploadProjectAsset, STUDENTS_CAN_PUBLISH,
 } from "@/lib/projectUserApi";
 import { compressImage } from "@/lib/imageCompression";
+import CategorySelect from "@/components/CategorySelect";
 import { DEFAULT_VISIBILITY_FLAGS, PROJECT_CATEGORIES } from "@/lib/supabase";
 import type { VisibilityFlags } from "@/lib/supabase";
 import { Avatar, McBackground, Nav } from "@/components/McShared";
@@ -439,12 +440,10 @@ export const ProjectEditor = (): JSX.Element => {
               <input className={`b-input ${bad("builder_name")}`} value={form.builder_name} maxLength={100} onChange={(e) => set("builder_name", e.target.value)} />
               {err("builder_name")}
             </label>
-            <label className="b-field">
+            <div className="b-field">
               <span className="b-label">Category *</span>
-              <select className="b-select" value={form.project_category} onChange={(e) => set("project_category", e.target.value)}>
-                {PROJECT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </label>
+              <CategorySelect className="b-select" value={form.project_category} options={PROJECT_CATEGORIES} onChange={(v) => set("project_category", v)} />
+            </div>
             <Field label="Description *" flag="description" flags={flags} onFlags={setFlags}>
               <textarea className={`b-textarea ${bad("description")}`} rows={4} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="What does your project do, and who is it for?" />
               {err("description")}
